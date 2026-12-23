@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Cewka i Wkop</title><meta name="theme-color" content="#232a18">
+<link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png">
+<style>
+*{box-sizing:border-box;margin:0;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#232a18;color:#e8dfb8;font:14px "Courier New",monospace;font-weight:700}
+body{display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header,footer{display:flex;gap:8px;padding:8px;align-items:center;background:radial-gradient(ellipse at 15% 20%,#59602f 0 22%,transparent 23%),radial-gradient(ellipse at 70% 80%,#4a3a22 0 25%,transparent 26%),radial-gradient(ellipse at 88% 15%,#161a10 0 14%,transparent 15%),#343d22}
+#info{flex:1;line-height:1.3;text-shadow:0 1px 2px #000}
+button{font:inherit;color:#e8dfb8;background:#20261a;border:2px solid #8a8655;border-radius:6px;padding:8px 10px;touch-action:none}
+button:focus-visible{outline:3px solid #ffb22e}
+main{flex:1;position:relative;min-height:0}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+footer button{height:64px}#dig{flex:1;background:#b8651b;border-color:#ffc766;color:#140c02;font-size:24px}
+#card,#book{position:absolute;left:10px;right:10px;background:#20261af2;border:3px double #a9a36a;border-radius:8px;padding:12px;display:none;z-index:2}
+#card{top:10px;text-align:center}#card big{font-size:40px;display:block}
+#book{top:10px;bottom:10px;overflow:auto;user-select:text}
+#book p{padding:6px 0;border-bottom:1px solid #555a35}
+</style></head><body>
+<header><div id="info"></div><button id="bk">Dziennik</button><button id="mute"></button></header>
+<main><canvas id="c"></canvas><div id="card"></div><div id="book"></div></main>
+<footer><button id="flag">🚩 Flaga</button><button id="dig">KOP</button></footer>
+<script>
+'use strict';
+const parse=(cat,s)=>s.split(';').map(x=>{const [e,n,d]=x.split('|');return{e,n,d,cat}});
+const ITEMS=[
+...parse('Wartość',"🎖️|Medal za ofiarność|Wstążka spłowiała, honor nie.;🏅|Odznaka strzelecka|Ktoś był z niej bardzo dumny.;🪙|Srebrna moneta|Dzwoni inaczej niż kapsel.;🟡|Złota dwudziestka|Babcia mówiła: trzymaj na czarną godzinę.;⌚|Zegarek oficerski|Stanął za pięć dwunasta.;🧭|Kompas busolowy|Północ nadal tam, gdzie była.;🔦|Latarka sygnałowa|Czerwony filtr w komplecie.;➰|Klamra od pasa|Trzyma fason od dekad.;🫗|Manierka aluminiowa|Zawartość: wspomnienia.;🔫|Łuska pamiątkowa|Pusta, bezpieczna, z datą.;🧱|Mała sztabka|Albo złoto, albo bardzo ambitny mosiądz.;🗝️|Klucz do kasy pułkowej|Kasy brak.;💍|Obrączka|Ktoś miał ciężką rozmowę w domu.;🔭|Lornetka polowa|Jedno oko widzi świetnie.;🪪|Nieśmiertelnik|Trafi do izby pamięci.;📯|Sygnałówka|Pobudka! Nikt nie wstał.;🔔|Dzwonek alarmowy|Mosiężny i donośny.;🗡️|Spinka do mapnika|Ozdobna, z orzełkiem.;🏺|Puszka z monetami|Czyjś bank terenowy.;⚙️|Mechanizm celownika|Precyzja z dawnych lat.")
+,...parse('Złom',"🥫|Zgnieciona puszka|Weteran pikniku.;🍾|Kapsel|Setny. Kolekcja rośnie.;➿|Zwój drutu|Potyka od pokoleń.;📌|Krzywy gwóźdź|Młotek wygrał.;🔩|Zardzewiała nakrętka|Śruba poszła na emeryturę.;🟫|Kawał blachy|Sygnał jak skarb, wygląd jak dach.;🐟|Puszka po szprotkach|Aromat minął. Prawie.;⛓️|Ogniwo łańcucha|Najsłabsze.;🧷|Zawleczka od napoju|Spokojnie, od napoju.;🪛|Złamany śrubokręt|Kiedyś otwierał farbę.;🪝|Hak namiotowy|Namiot odleciał bez niego.;🛞|Felga od taczki|Taczka w częściach.;📎|Spinacz sztabowy|Trzymał tajne akta.;🪚|Brzeszczot|Zębów brak.;🔋|Stara bateria|Zanieś do punktu zbiórki.;🚿|Kawałek rury|Hydraulik szuka do dziś.;🍴|Widelec bez zębów|Właściwie łyżka.;🧲|Kłąb opiłków|Magnes płakałby ze szczęścia.")
+,...parse('Ciekawostka',"🫖|Zardzewiały czajnik|Herbata z 1974.;🔘|Guzik od płaszcza|Płaszcz marznie.;📍|Spinka do włosów|W okopie też się dbało.;🔒|Kłódka bez klucza|Strzeże niczego.;⏰|Stary budzik|Zakopany celowo. Rozumiemy.;🥄|Łyżka menażkowa|Z inicjałami J.K.;🍲|Menażka|Grochówka wyparowała.;🛼|Wrotka|Jedna. Gdzie druga?;🎺|Ustnik od trąbki|Orkiestra gra ciszej.;🦷|Złoty ząb z tombaku|Uśmiech promocyjny.;🧸|Blaszany żołnierzyk|Dezerter z piaskownicy.;🚲|Dzwonek rowerowy|Nadal robi dryń.;🍳|Patelnia|Kuchnia polowa płacze.;👓|Druciane okulary|Teraz wszystko jasne.")
+,...parse('Bomba!',"💣|Granat moździerzowy|Nie dotyka się. Nigdy.;🧨|Skorodowany zapalnik|Stary, ale nerwowy.;🛢️|Niewybuch artyleryjski|Spóźniony o dekady.;⚠️|Mina ćwiczebna|Huk i kara od sierżanta.")];
+const LV=[['Skraj Poligonu','#66703a'],['Stary Okop','#6b5535'],['Zarośnięty Jar','#40582f'],['Zapomniane Stanowisko','#57543b']];
+const $=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d'),bg=document.createElement('canvas'),b=bg.getContext('2d');
+let save={lv:0,found:{},mute:false};
+try{Object.assign(save,JSON.parse(localStorage.getItem('cewka-save')))}catch(e){}
+const store=()=>{try{localStorage.setItem('cewka-save',JSON.stringify(save))}catch(e){}};
+let W=1,H=1,D=1,objs=[],holes=[],flags=[],parts=[],coil={x:.5,y:.7},keys={},dig=0,boom=0,sig=0,near=null,beepT=0,last=0,cardT,ac;
+const rnd=(a,c)=>a+Math.random()*(c-a),pick=a=>a[Math.random()*a.length|0];
+function audio(){if(!ac)try{ac=new(window.AudioContext||window.webkitAudioContext)}catch(e){}if(ac&&ac.state!=='running')ac.resume()}
+function tone(f,d,type='sine',v=.15,to=f,at=0){if(save.mute||!ac)return;const t=ac.currentTime+at,o=ac.createOscillator(),a=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to,t+d);a.gain.setValueAtTime(v,t);a.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(a).connect(ac.destination);o.start(t);o.stop(t+d)}
+function noise(d,v,f,at=0){if(save.mute||!ac)return;const n=ac.sampleRate*d|0,buf=ac.createBuffer(1,n,ac.sampleRate),x=buf.getChannelData(0);for(let i=0;i<n;i++)x[i]=(Math.random()*2-1)*(1-i/n)**2;const s=ac.createBufferSource(),q=ac.createBiquadFilter(),a=ac.createGain();s.buffer=buf;q.type='lowpass';q.frequency.value=f;a.gain.value=v;s.connect(q).connect(a).connect(ac.destination);s.start(ac.currentTime+at)}
+const vib=p=>{if(!save.mute)try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
+function level(){
+ objs=[];holes=[];flags=[];dig=0;const l=save.lv,good=6+Math.min(l,8)*2,bad=Math.min(1+l,8);
+ for(let i=0;i<good+bad;i++){
+  const cats=i<good?[pick(['Wartość','Złom','Złom','Ciekawostka'])]:['Bomba!'];
+  const pool=ITEMS.filter(t=>cats.includes(t.cat)),fresh=pool.filter(t=>!save.found[t.n]);
+  let x,y,n=0;do{x=rnd(.08,.92);y=rnd(.08,.9)}while(++n<200&&objs.some(o=>Math.hypot((o.x-x)*W,(o.y-y)*H)<60));
+  objs.push({x,y,it:pick(fresh.length&&Math.random()<.7?fresh:pool),big:Math.random()<.25})}
+ paint();hud()}
+function paint(){
+ bg.width=W*D;bg.height=H*D;b.setTransform(D,0,0,D,0,0);
+ b.fillStyle=LV[save.lv%4][1];b.fillRect(0,0,W,H);
+ for(let i=0;i<60;i++){b.fillStyle=pick(['#2e3a1e55','#7a6a3c55','#4a352255','#10140a33']);b.beginPath();b.ellipse(rnd(0,W),rnd(0,H),rnd(20,60),rnd(10,30),rnd(0,3),0,7);b.fill()}
+ for(let i=0;i<W*H/300;i++){const x=rnd(0,W),y=rnd(0,H);b.strokeStyle=pick(['#8b9a4c','#3c4a22','#a79a5a']);b.beginPath();b.moveTo(x-3,y-4);b.lineTo(x,y);b.lineTo(x+2,y-6);b.stroke()}
+ for(let i=0;i<9;i++){const x=rnd(0,W),y=rnd(0,H);for(let j=0;j<7;j++){b.fillStyle=pick(['#27381a','#354a22','#445a2a']);b.beginPath();b.arc(x+rnd(-14,14),y+rnd(-10,10),rnd(6,13),0,7);b.fill()}}}
+const left=()=>objs.filter(o=>o.it.cat!=='Bomba!').length;
+function hud(){$('info').innerHTML=`${save.lv+1}. ${LV[save.lv%4][0]}<br>Do wykopania: ${left()} | Kolekcja: ${Object.keys(save.found).length}/${ITEMS.length}`;$('mute').textContent=save.mute?'🔇':'🔊'}
+function card(html,ms=2600){const c=$('card');c.innerHTML=html;c.style.display='block';clearTimeout(cardT);cardT=setTimeout(()=>c.style.display='none',ms)}
+const busy=()=>dig>0||boom>0||$('book').style.display==='block';
+function startDig(){audio();if(busy())return;dig=.9;$('card').style.display='none';for(let i=0;i<3;i++)noise(.2,.5,900,i*.28);vib(30)}
+function finish(){
+ const cx=coil.x*W,cy=coil.y*H,dist=o=>Math.hypot(o.x*W-cx,o.y*H-cy);
+ const o=objs.slice().sort((p,q)=>dist(p)-dist(q))[0];
+ const hit=o&&dist(o)<(o.it.cat==='Bomba!'?36:28);
+ holes.push({x:coil.x,y:coil.y});
+ if(!hit){card('Pusty dołek. Poszukaj najmocniejszego sygnału.',1500);return}
+ objs.splice(objs.indexOf(o),1);const it=o.it;save.found[it.n]=(save.found[it.n]||0)+1;store();
+ const html=`<big>${it.e}</big>${it.n}<br>[${it.cat}] ${it.d}`;
+ if(it.cat==='Bomba!'){boom=2.2;noise(1.8,1,500);tone(160,1.5,'sawtooth',.5,30);tone(900,.5,'square',.2,200);vib([300,80,500,80,200]);card(html+'<br><br>Sektor zaczyna się od nowa.',3500);return}
+ if(it.cat==='Wartość')[660,880,1320].forEach((f,i)=>tone(f,.25,'triangle',.2,f,i*.12));
+ else if(it.cat==='Złom'){noise(.25,.4,3000);tone(180,.3,'square',.1,90)}
+ else tone(400,.35,'triangle',.2,800);
+ vib(70);hud();
+ if(!left()){save.lv++;store();card(html+'<br><br>Sektor czysty! Następny za chwilę.',3200);boom=-2.5}else card(html)}
+function flag(){audio();if(busy())return;const i=flags.findIndex(f=>Math.hypot((f.x-coil.x)*W,(f.y-coil.y)*H)<30);i<0?flags.push({...coil}):flags.splice(i,1);tone(500,.08)}
+const move=(dx,dy)=>{if(busy())return;coil.x=Math.min(.98,Math.max(.02,coil.x+dx/W));coil.y=Math.min(.97,Math.max(.03,coil.y+dy/H));b.fillStyle='#d8d0a008';b.beginPath();b.arc(coil.x*W,coil.y*H,22,0,7);b.fill()};
+let drag=null;
+cv.onpointerdown=e=>{audio();drag={id:e.pointerId,x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId)};
+cv.onpointermove=e=>{if(!drag||e.pointerId!==drag.id)return;move((e.clientX-drag.x)*1.15,(e.clientY-drag.y)*1.15);drag.x=e.clientX;drag.y=e.clientY};
+cv.onpointerup=cv.onpointercancel=()=>drag=null;
+$('dig').onpointerdown=startDig;$('flag').onpointerdown=flag;
+$('mute').onclick=()=>{audio();save.mute=!save.mute;if(save.mute)try{navigator.vibrate(0)}catch(e){}store();hud()};
+$('bk').onclick=()=>{const k=$('book');if(k.style.display==='block'){k.style.display='none';return}
+ k.innerHTML='<p>Dziennik znalezisk (zamkniesz przyciskiem Dziennik)</p>'+ITEMS.map(t=>save.found[t.n]?`<p>${t.e} ${t.n} ×${save.found[t.n]}<br>[${t.cat}] ${t.d}</p>`:`<p>❔ nieodkryte [${t.cat}]</p>`).join('');k.style.display='block'};
+onkeydown=e=>{const k=e.code;if(/Arrow|Space|Enter|Key[WASDF]/.test(k)){e.preventDefault();audio()}keys[k]=1;if(!e.repeat){if(k==='Space'||k==='Enter')startDig();if(k==='KeyF')flag()}};
+onkeyup=e=>keys[e.code]=0;onblur=()=>keys={};
+function resize(){const r=cv.getBoundingClientRect();if(r.width<2)return;W=r.width;H=r.height;D=Math.min(devicePixelRatio||1,2);cv.width=W*D;cv.height=H*D;paint()}
+function disc(x,y,r,c){g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
+function frame(t){
+ const dt=Math.min(.05,(t-last)/1000||0);last=t;
+ const on=(a,c)=>keys[a]||keys[c]?1:0,vx=on('ArrowRight','KeyD')-on('ArrowLeft','KeyA'),vy=on('ArrowDown','KeyS')-on('ArrowUp','KeyW');
+ if(vx||vy)move(vx*170*dt,vy*170*dt);
+ const cx=coil.x*W,cy=coil.y*H;
+ sig=0;near=null;for(const o of objs){const s=1-Math.hypot(o.x*W-cx,o.y*H-cy)/(o.big?150:105);if(s>sig){sig=s;near=o}}
+ beepT-=dt;
+ if(near&&!busy()&&beepT<=0){const c=near.it.cat,v=.05+sig*.15,d=near.big?.11:.06;
+  if(c==='Bomba!'){tone(130+sig*90,.07,'sawtooth',v);tone(130+sig*90,.07,'sawtooth',v,120,.11)}
+  else if(c==='Wartość')tone(650+sig*550,d,'sine',v);
+  else if(c==='Złom')tone(230+sig*200+rnd(-40,40),d,'square',v*.6);
+  else tone(400+sig*300,d,'triangle',v,(400+sig*300)*1.25);
+  vib(8+sig*sig*35|0);beepT=.75-.63*sig}
+ g.setTransform(D,0,0,D,0,0);g.save();
+ if(boom>1.2)g.translate(rnd(-9,9),rnd(-9,9));
+ g.drawImage(bg,0,0,W,H);
+ for(const h of holes){const x=h.x*W,y=h.y*H;disc(x,y,19,'#8a6a40');disc(x,y+2,14,'#4a321c');disc(x,y+4,9,'#1d130a')}
+ g.textAlign='center';g.font='24px serif';for(const f of flags)g.fillText('🚩',f.x*W+8,f.y*H);
+ g.lineCap='round';g.strokeStyle='#14170e';g.lineWidth=9;g.beginPath();g.moveTo(W*.8,H+20);g.lineTo(cx,cy);g.stroke();g.strokeStyle='#8d9178';g.lineWidth=3;g.stroke();
+ disc(cx+5,cy+7,28,'#0005');
+ g.lineWidth=8;g.strokeStyle='#1b1f14';g.beginPath();g.arc(cx,cy,26,0,7);g.stroke();g.lineWidth=2;g.strokeStyle='#a5a981';g.beginPath();g.arc(cx,cy,28,3.4,5.2);g.stroke();
+ disc(cx,cy,6,sig>.75?'#ffb22e':'#56603a');
+ if(dig>0){dig-=dt;const s=Math.sin(dig*22);g.font='34px serif';g.fillText('⛏️',cx+20,cy-14+s*12);
+  if(s>.6)parts.push({x:cx,y:cy,vx:rnd(-90,90),vy:rnd(-170,-40),l:.7,c:pick(['#5a3c20','#7a5a30','#6d7d35'])});
+  if(dig<=0){dig=0;finish()}}
+ if(boom>0){if(boom>1.6)for(let i=0;i<6;i++)parts.push({x:cx,y:cy,vx:rnd(-260,260),vy:rnd(-300,100),l:1,c:pick(['#ffd24a','#ff6a1a','#2b2018'])});
+  disc(cx,cy,(2.2-boom)*220,`rgba(255,170,50,${Math.max(0,boom-1.4)})`);boom-=dt;if(boom<=0){boom=0;level()}}
+ else if(boom<0){boom+=dt;if(boom>=0){boom=0;level()}}
+ parts=parts.filter(p=>(p.l-=dt)>0);for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=380*dt;disc(p.x,p.y,3,p.c)}
+ g.restore();
+ g.fillStyle='#141810d9';g.fillRect(8,H-44,W-16,36);
+ for(let i=0;i<20;i++){g.fillStyle=i<sig*20?(i>15?'#ff5a2a':i>9?'#ffc13b':'#9ccc4a'):'#38402a';g.fillRect(16+i*(W-32)/20,H-36,(W-32)/20-3,20)}
+ requestAnimationFrame(frame)}
+new ResizeObserver(()=>{resize();if(!objs.length)level()}).observe(cv);
+requestAnimationFrame(frame);
+card('Przesuwaj palcem (z dowolnego miejsca), by prowadzić cewkę. Szukaj najmocniejszego sygnału i naciśnij KOP. Niski, podwójny ton to bomba: oznacz ją flagą.',7000);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script></body></html>
